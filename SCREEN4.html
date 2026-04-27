@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Black Mystery Grid – Investigator Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #080808;
+            background-image: radial-gradient(#151515 2px, transparent 2px);
+            background-size: 40px 40px;
+            color: #eee;
+            font-family: 'Special Elite', system-ui, serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            height: 100vh;
+            width: 100vw;
+            gap: 25px;
+            overflow: hidden;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .grid-wrapper {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 0; 
+        }
+
+        #board {
+            display: grid;
+            gap: 12px;
+            width: 100%;
+            height: 100%;
+            max-height: 92vh;
+            justify-items: center;
+            align-items: center;
+        }
+
+        .cell {
+            background: #111;
+            border: 4px solid #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+            width: 100%;
+            height: 100%;
+            transition: all 0.3s ease;
+        }
+
+        /* HOVER EFFECT FOR CELLS */
+        .cell:hover {
+            border-color: #00d2ff;
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.3);
+        }
+
+        .cell.eliminated {
+            border-color: #ff0000;
+            background: rgba(255, 0, 0, 0.05);
+            box-shadow: 0 0 20px #ff0000, inset 0 0 10px #ff0000;
+            animation: pulseRed 2s infinite alternate;
+        }
+
+        @keyframes pulseRed {
+            from { box-shadow: 0 0 10px #ff0000; }
+            to { box-shadow: 0 0 25px #ff0000, inset 0 0 15px #ff0000; }
+        }
+
+        .cell-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            font-family: 'Special Elite', serif;
+            font-weight: bold;
+            color: #ffffff;
+            text-align: center;
+            width: 95%;
+            cursor: default;
+            text-shadow: 0 0 12px #00d2ff, 0 0 24px #0072ff;
+            text-transform: uppercase;
+            z-index: 2;
+        }
+
+        .is-editing .cell-input {
+            cursor: text;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 2px dashed #00d2ff;
+            text-shadow: none;
+        }
+
+        .case-icon {
+            position: absolute;
+            width: 120%; 
+            height: 120%;
+            object-fit: contain;
+            z-index: 10;
+            pointer-events: none;
+            top: -10%;
+            left: -10%;
+            animation: stampIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes stampIn {
+            0% { transform: scale(4); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* HOVER EFFECT FOR WIDGET */
+        .widget {
+            width: 320px;
+            background: #121212;
+            padding: 20px;
+            border: 4px solid #00d2ff;
+            border-radius: 12px;
+            box-shadow: 10px 10px 0px #000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: center;
+            flex-shrink: 0;
+            position: relative;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .widget:hover {
+            transform: translateY(-5px);
+            box-shadow: 15px 15px 20px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 210, 255, 0.2);
+        }
+
+        #title-input {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-family: 'Special Elite', serif;
+            font-size: 1.8rem;
+            width: 100%;
+            text-align: center;
+            text-transform: uppercase;
+            outline: none;
+        }
+
+        .is-editing #title-input, .is-editing #count-input {
+            background: #222 !important;
+            border-bottom: 2px solid #00d2ff !important;
+            pointer-events: auto !important;
+        }
+
+        #glass-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            outline: none;
+            padding: 10px 0;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #glass-btn img { 
+            width: 140px; 
+            filter: drop-shadow(0 0 10px rgba(0, 210, 255, 0.4));
+            animation: glassPulse 2.5s infinite ease-in-out;
+            pointer-events: none;
+            transition: filter 0.3s ease;
+        }
+
+        #glass-btn:hover {
+            transform: scale(1.12);
+        }
+        #glass-btn:hover img {
+            filter: drop-shadow(0 0 25px rgba(0, 210, 255, 0.9));
+        }
+
+        @keyframes glassPulse {
+            0% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+
+        #glass-btn:active {
+            transform: scale(0.92);
+        }
+
+        .is-editing #glass-btn {
+            pointer-events: none;
+            opacity: 0.2;
+            filter: grayscale(1);
+        }
+        .is-editing #glass-btn img { animation: none; }
+
+        .setup-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #000;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #222;
+            font-size: 0.9rem;
+            transition: border-color 0.3s;
+        }
+        .setup-row:hover { border-color: #00d2ff; }
+
+        #count-input {
+            background: transparent;
+            color: #00d2ff;
+            border: none;
+            font-family: 'Special Elite', serif;
+            width: 60px;
+            text-align: center;
+            font-size: 1.1rem;
+            outline: none;
+        }
+
+        .btn {
+            font-family: 'Special Elite', serif;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: white;
+            flex: 1;
+            transition: all 0.3s;
+        }
+
+        .btn-edit { background: #222; color: #888; border: 1px solid #444; width: 100%; }
+        .btn-edit:hover { background: #333; color: #fff; border-color: #00d2ff; }
+        
+        .btn-save { background: #0a3d0c; border: 1px solid #fff; }
+        .btn-save:hover { background: #145c17; transform: scale(1.05); }
+
+        .btn-cancel { background: #444; }
+        .btn-cancel:hover { background: #555; }
+
+        .btn-reset { background: #7f0000; font-size: 1rem; margin-top: 5px; width: 100%; }
+        .btn-reset:hover { background: #a30000; box-shadow: 0 0 10px #7f0000; }
+
+        .btn-json { background: transparent; border: 1px solid #00d2ff; color: #00d2ff; font-size: 0.7rem; margin-top: 5px; }
+        .btn-json:hover { background: #00d2ff; color: #000; }
+
+        .edit-controls-mini {
+            display: flex;
+            gap: 8px;
+            margin-top: 5px;
+            border-top: 1px solid #333;
+            padding-top: 10px;
+        }
+
+        #upload-controls, #font-control, .edit-mode-only { display: none; }
+        .is-editing #upload-controls, .is-editing #font-control, .is-editing .edit-mode-only { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 8px; 
+        }
+
+        .file-label { font-size: 0.7rem; color: #00d2ff; text-align: left; }
+        input[type="file"] { font-size: 0.6rem; color: #ccc; width: 100%; }
+        input[type=range] { width: 100px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="grid-wrapper">
+        <div id="board"></div>
+    </div>
+
+    <div class="widget">
+        <input type="text" id="title-input" value="THE TARGETS" readonly>
+
+        <button id="glass-btn" onclick="pickCase()">
+            <img src="glass.png" alt="Scan">
+        </button>
+
+        <div class="setup-row">
+            <span>TARGET COUNT:</span>
+            <input type="number" id="count-input" value="24" min="1" max="100" readonly>
+        </div>
+
+        <div class="setup-row">
+            <span>SOUND:</span>
+            <span id="sound-label" onclick="toggleAudio()" style="cursor:pointer; color:#00d2ff">ON</span>
+        </div>
+
+        <button class="btn btn-reset" onclick="resetBoard()">RESET BOARD</button>
+
+        <div style="display: flex; gap: 5px;">
+            <button class="btn btn-json" onclick="exportData()">EXPORT JSON</button>
+            <button class="btn btn-json" onclick="document.getElementById('import-file').click()">IMPORT JSON</button>
+            <input type="file" id="import-file" style="display:none" accept=".json" onchange="importData(this)">
+        </div>
+
+        <div id="upload-controls">
+            <div class="setup-row" style="flex-direction: column; align-items: flex-start;">
+                <span class="file-label">UPLOAD SOUND:</span>
+                <input type="file" id="sound-upload" accept="audio/*">
+            </div>
+            <div class="setup-row" style="flex-direction: column; align-items: flex-start;">
+                <span class="file-label">UPLOAD CASE IMG:</span>
+                <input type="file" id="image-upload" accept="image/*">
+            </div>
+        </div>
+
+        <div class="setup-row" id="font-control">
+            <span>FONT SIZE:</span>
+            <input type="range" id="font-slider" min="1" max="6" step="0.5" value="3.5" oninput="updateFontSize()">
+        </div>
+
+        <div class="edit-controls-mini">
+            <button class="btn btn-edit" id="btn-edit-start" onclick="toggleEdit(true)">Edit Settings</button>
+            <button class="btn btn-save edit-mode-only" onclick="toggleEdit(false, true)">SAVE</button>
+            <button class="btn btn-cancel edit-mode-only" onclick="toggleEdit(false, false)">CANCEL</button>
+        </div>
+    </div>
+
+    <audio id="audio-sfx" src="studentnumber.mp3"></audio>
+
+    <script>
+        const board = document.getElementById('board');
+        const countInput = document.getElementById('count-input');
+        const titleInput = document.getElementById('title-input');
+        const fontSlider = document.getElementById('font-slider');
+        const audio = document.getElementById('audio-sfx');
+        const soundLabel = document.getElementById('sound-label');
+        
+        let customCaseImage = 'case.png'; 
+        let isAudioOn = true;
+        let lastValidCount = 24;
+
+        document.getElementById('sound-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) audio.src = URL.createObjectURL(file);
+        });
+
+        document.getElementById('image-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) customCaseImage = URL.createObjectURL(file);
+        });
+
+        function createBoard(customData = null) {
+            const count = customData ? customData.count : (parseInt(countInput.value) || 24);
+            lastValidCount = count;
+            board.innerHTML = '';
+            let cols = Math.ceil(Math.sqrt(count * 1.4)); 
+            if(count <= 4) cols = 2;
+            board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+            for (let i = 1; i <= count; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'cell-input';
+                // If importing data, use the saved value, otherwise use index
+                input.value = (customData && customData.cells[i-1]) ? customData.cells[i-1] : i;
+                input.readOnly = true;
+                cell.appendChild(input);
+                board.appendChild(cell);
+            }
+            updateFontSize();
+        }
+
+        function updateFontSize() {
+            document.querySelectorAll('.cell-input').forEach(input => {
+                input.style.fontSize = `clamp(1rem, ${fontSlider.value}vh, 5rem)`;
+            });
+        }
+
+        function toggleEdit(editing, isSave = true) {
+            if(editing) {
+                document.body.classList.add('is-editing');
+                titleInput.readOnly = false;
+                countInput.readOnly = false;
+                document.querySelectorAll('.cell-input').forEach(i => i.readOnly = false);
+                document.getElementById('btn-edit-start').style.display = 'none';
+            } else {
+                document.body.classList.remove('is-editing');
+                titleInput.readOnly = true;
+                countInput.readOnly = true;
+                document.querySelectorAll('.cell-input').forEach(i => i.readOnly = true);
+                document.getElementById('btn-edit-start').style.display = 'block';
+
+                if (isSave) {
+                    if (document.querySelectorAll('.cell').length !== parseInt(countInput.value)) {
+                        createBoard();
+                    }
+                } else {
+                    countInput.value = lastValidCount;
+                }
+            }
+        }
+
+        // --- JSON EXPORT ---
+        function exportData() {
+            const cellValues = Array.from(document.querySelectorAll('.cell-input')).map(i => i.value);
+            const data = {
+                title: titleInput.value,
+                count: parseInt(countInput.value),
+                cells: cellValues
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'investigation_targets.json';
+            a.click();
+        }
+
+        // --- JSON IMPORT ---
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    titleInput.value = data.title || "THE TARGETS";
+                    countInput.value = data.count || 24;
+                    createBoard(data);
+                    alert("Import Successful!");
+                } catch (err) {
+                    alert("Error reading JSON file.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function pickCase() {
+            if (document.body.classList.contains('is-editing')) return alert("SAVE SETTINGS FIRST!");
+            const available = Array.from(document.querySelectorAll('.cell')).filter(c => !c.querySelector('.case-icon'));
+            if (available.length === 0) return;
+
+            const target = available[Math.floor(Math.random() * available.length)];
+            const img = document.createElement('img');
+            img.src = customCaseImage;
+            img.className = 'case-icon';
+            target.classList.add('eliminated');
+            target.appendChild(img);
+            if (isAudioOn) { audio.currentTime = 0; audio.play(); }
+        }
+
+        function toggleAudio() {
+            isAudioOn = !isAudioOn;
+            soundLabel.innerText = isAudioOn ? "ON" : "OFF";
+            soundLabel.style.color = isAudioOn ? "#00d2ff" : "#555";
+        }
+
+        function resetBoard() {
+            if(confirm("Reset all targets?")) createBoard();
+        }
+
+        window.addEventListener('resize', createBoard);
+        createBoard();
+    </script>
+</body>
+</html>
